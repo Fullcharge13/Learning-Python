@@ -11,7 +11,7 @@
 |---|---|---|
 | 개발하면서 열어 보기 | `python3 tools/dev.py` | 코드를 묶어 `http://127.0.0.1:8765/dev/`로 열어 줘요 |
 | 배포 파일 만들기 | `python3 build.py` | `dist/`에 `index.html`(앱과 레슨 목록) + `lessons/`(장마다 문제 파일) + `manifest.webmanifest` + `sw.js` + 아이콘. **`lessons/` 폴더까지 함께** 이 폴더를 그대로 웹에 올리면 돼요(영어판 `lessons/en/`·`lang/` 포함) (Pyodide 제외 600KB 이하) |
-| README 다시 만들기 | `python3 tools/readme_gen.py` | 데이터 표를 바꾼 뒤 실행. README와 이 문서·`docs/curriculum.md`·`docs/play.md`를 함께 만들어요. `--check`는 어긋남만 검사 |
+| README 다시 만들기 | `python3 tools/readme_gen.py` | 데이터 표를 바꾼 뒤 실행. README·영어 README(`README.en.md`)와 이 문서·`docs/curriculum.md`·`docs/play.md`를 함께 만들어요. `--check`는 어긋남만 검사 |
 | 리아 그림 데이터 다시 만들기 | `python3 tools/ria_set2_import.py` | 원본 `art/ria_set2_sheet.svg`(#리아_이미지_세트2)를 고친 뒤 실행 → `data/ria_set2.js` |
 | 리아 그림 시트 다시 뽑기 | `python3 tools/ria_sheet.py` | `docs/img/ria-sheet.png`, `ria-hero.png` |
 | README 첫머리 카드뉴스 바꾸기 | 광고 카드뉴스 가로판(1620×1000)을 같은 이름으로 덮어쓰기 | `docs/img/card-01.png` ~ `card-05.png` |

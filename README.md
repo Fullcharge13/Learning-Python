@@ -1,6 +1,8 @@
 <!-- 이 파일은 tools/readme_gen.py가 data/ 표에서 자동으로 만든다. 손으로 고치지 말 것. -->
 # 리아와 파이썬! v0.22.1
 
+**한국어** | [English](README.en.md)
+
 리아 교수와 하루 5~10분, 휴대폰 브라우저에서 Python을 첫 코드부터 데이터 시각화까지 배우는 무료 학습 웹앱이에요. 설치 없이 브라우저 안에서 코드가 실행되고 바로 채점돼요.
 
 **▶ [앱 바로 열기](https://fullcharge13.github.io/Learning-Python/)** · 무료 · 회원가입 없음 · 한국어 / English

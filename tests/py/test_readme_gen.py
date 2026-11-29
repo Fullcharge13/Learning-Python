@@ -71,7 +71,7 @@ DOCS = ("docs/curriculum.md", "docs/play.md", "docs/develop.md")
 
 def test_files_are_readme_and_three_docs():
     files, _ = _all(_data())
-    assert set(files) == {"README.md", *DOCS}
+    assert set(files) == {"README.md", "README.en.md", *DOCS}
 
 
 def test_readme_is_short():
@@ -110,3 +110,40 @@ def test_readme_intro_has_no_other_brand_name():
     files, _ = _all(_data())
     first = files["README.md"].split("## ", 1)[0]
     assert "듀오링고" not in first and "Duolingo" not in first
+
+
+# ---- v0.22.1 영어 README(README.en.md): 같은 순서의 짧은 영어 소개 + 영어 카드뉴스 5장
+
+def test_english_readme_is_short_and_has_no_hangul():
+    import re
+    files, _ = _all(_data())
+    en = files["README.en.md"]
+    assert en.count("\n") <= 120
+    body = "\n".join(l for l in en.split("\n") if "[한국어](README.md)" not in l)   # 언어 전환 줄만 예외
+    assert not re.search(r"[가-힣]", body), re.findall(r".{0,20}[가-힣]+.{0,20}", body)[:5]
+
+
+def test_readmes_link_each_other():
+    files, _ = _all(_data())
+    assert "[English](README.en.md)" in files["README.md"].split("\n## ", 1)[0]
+    assert "[한국어](README.md)" in files["README.en.md"].split("\n## ", 1)[0]
+
+
+def test_english_readme_uses_english_cards_that_exist():
+    import re
+    files, _ = _all(_data())
+    imgs = re.findall(r'src="(docs/img/[^"]+)"', files["README.en.md"])
+    assert imgs == ["docs/img/card-en-0%d.png" % i for i in range(1, 6)]
+    for f in imgs:
+        assert os.path.exists(os.path.join(ROOT, f)), f
+
+
+def test_english_readme_uses_english_titles_and_same_counts():
+    d = _data()
+    files, n = _all(d)
+    en = files["README.en.md"]
+    assert "Ch 1 " + d["chapters"][0]["titleEn"] in en
+    assert d["chapters"][-1]["titleEn"] in en
+    assert "%d lessons" % n["lessons"] in en and "{:,} questions".format(n["items"]) in en
+    # 자세한 문서는 한국어라고 알려 준다
+    assert en.count("(in Korean)") >= 3

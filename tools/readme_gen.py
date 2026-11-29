@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """README.md를 게임 데이터에서 자동으로 만든다 (계획 작업 13).
 
-    python3 tools/readme_gen.py           # README.md를 새로 씀
-    python3 tools/readme_gen.py --check   # README.md가 데이터와 어긋나면 실패(종료 코드 1)
+    python3 tools/readme_gen.py           # README.md와 docs/curriculum.md·play.md·develop.md를 새로 씀
+    python3 tools/readme_gen.py --check   # 넷 중 하나라도 데이터와 어긋나면 실패(종료 코드 1)
 
 읽는 것 (node로 ES 모듈을 불러 JSON으로 꺼냄)
 - data/lessons/chN.js    레슨 표(LESSONS) + 심화 레슨(ADVANCED, v0.7, 없을 수 있음)
@@ -16,7 +16,7 @@
 - src/app.js             게임 안 버전 표시(VERSION)
 - build.py               Pyodide 판 번호, 크기 상한
 
-README.md는 손으로 고치지 않는다. 문장을 바꾸려면 이 파일을 고치고 다시 실행한다.
+README.md와 위 docs/ 세 문서는 손으로 고치지 않는다. 문장을 바꾸려면 이 파일을 고치고 다시 실행한다.
 """
 import json
 import os
@@ -117,26 +117,35 @@ def build(d):
     n_quests = len(d["QUESTS"])
     n_items = sum(len(l["items"]) for l in lessons + adv)
 
-    L = []
-    w = L.append
+    # v0.22.1 README 정리: README는 소개용으로 짧게, 큰 표는 docs/ 세 문서로(같은 데이터에서 같이 만듦)
+    out = {k: [] for k in FILES}
+    cur = ["README.md"]
+
+    def w(line):
+        out[cur[0]].append(line)
+
+    def to(path):
+        cur[0] = path
+
+    g, gd, wk, lv = d.get("GARDEN"), d.get("GUARD"), d.get("WORKSHOP"), d.get("LEVELS")
+    n_orders = len(g["orders"]) if g else 0
+    n_inc_all = len(gd["incidents"]) if gd else 0
+    n_inc_basic = sum(1 for i in gd["incidents"] if i["tier"] != "field") if gd else 0
+    n_proj = len(wk["projects"]) if wk else 0
+    lv_max = lv["max"] if lv else 0
+
     w("<!-- 이 파일은 tools/readme_gen.py가 data/ 표에서 자동으로 만든다. 손으로 고치지 말 것. -->")
     w(f"# 리아와 파이썬! {version}")
     w("")
     first, last = d["chapters"][0]["chapter"], d["chapters"][-1]["chapter"]
-    w(f"리아 교수와 하루 5~10분, 휴대폰 브라우저에서 Python을 {first['title']}부터 {last['title']}까지 "
-      "터치 문제와 직접 코드 작성으로 익히는 듀오링고식 학습 웹앱이에요. "
-      "설치할 것 없이 브라우저 안에서 코드가 실행되고 바로 채점돼요.")
+    w(f"리아 교수와 하루 5~10분, 휴대폰 브라우저에서 Python을 {first['title']}부터 {last['title']}까지 배우는 무료 학습 웹앱이에요. "
+      "설치 없이 브라우저 안에서 코드가 실행되고 바로 채점돼요.")
     w("")
-    w(f"**▶ [앱 바로 열기]({APP_URL})** — 아이폰은 사파리로 연 뒤 공유 → 「홈 화면에 추가」하면 앱처럼 쓰고 오프라인에서도 돼요.")
+    w(f"**▶ [앱 바로 열기]({APP_URL})** · 무료 · 회원가입 없음 · 한국어 / English")
     w("")
-    w("> 이 저장소는 앱의 **소스 코드**예요. 공부는 위 링크의 앱에서 하고, 아래 「실행 방법」은 앱을 고치거나 다시 만들 때 써요.")
-    w("")
-    # v0.14.0 영어판 공개: 영어로 읽는 사람을 위한 짧은 소개
-    w(f"> **English** — *Ria & Python!* is a free, Duolingo-style Python course for your phone: {len(d['chapters'])} chapters "
-      "from your first `print` to data charts, taught by Professor Ria in 5–10 minute lessons with tap questions and real code "
-      "you write and run right in the browser (no install, works offline once opened). "
-      f"[Open the app]({APP_URL}) — it starts in English if your phone is set to English, "
-      "and you can switch any time under *Settings → Language*. Pi's Garden, the coding mini-game, is in English too.")
+    w(f"> **English** — *Ria & Python!* is a free Python course for your phone: {len(d['chapters'])} chapters "
+      "from your first `print` to data charts, in 5–10 minute lessons with real code you run right in the browser. "
+      f"[Open the app]({APP_URL}) — it follows your phone's language, and you can switch under *Settings → Language*.")
     w("")
     # v0.22.1: 첫머리 그림을 가로 카드뉴스 5장(1620×1000)으로. 1장은 크게, 2~5장은 두 장씩
     cards = [("card-01.png", "카드 1: 하루 10분, 폰으로 배우는 파이썬 — 홈 화면과 리아 교수"),
@@ -149,21 +158,52 @@ def build(d):
     w('<p align="center">' + " ".join(img(*c, "49%") for c in cards[1:3]) + "<br>"
       + " ".join(img(*c, "49%") for c in cards[3:5]) + "</p>")
     w("")
-    w("**배우는 것** — " + " · ".join(f"{c['chapter']['id']}장 {c['chapter']['title']}" for c in d["chapters"]))
-    w("")
-    w(f"- 판: **{version}** (게임 안 버전 표시, `LOG.md`의 판 번호와 같음)")
-    adv_part = f"심화 레슨 {n_adv}개 · " if n_adv else ""
-    w(f"- 내용: {len(d['chapters'])}장 · 레슨 {n_lessons}개 · {adv_part}문제 {n_items}개 · 일일 퀘스트 {n_quests}종 · "
-      f"배지 {n_badges}개 · 리아 교수 의상 {n_outfits}벌 · 표정 {len(d['faces'])}가지")
-    w("- 서버 없음: Python 실행은 브라우저 안의 **Pyodide**(브라우저에서 돌아가는 Python) "
-      f"`{pyodide}`이 맡고, 진도는 휴대폰 안(`localStorage`, 브라우저 저장 칸)에 저장돼요.")
-    w("- 언어: 한국어 · English(v0.14.0~). 「한국어 / English」를 직접 고르기 전에는 열 때마다 휴대폰 언어를 따르고(한국어가 아니면 영어), "
-      "시작 화면·설정에서 한 번 고르면 그 언어를 지켜요(v0.14.3, 그 전부터 쓰던 저장은 「고른 것」으로 쳐요). "
-      "화면 문구, 레슨 17장(본 과정·심화·매일 도전), 텃밭(노드가 만드는 코드·쪽지·주문), 파이썬 실행 안내까지 모두 영어예요. "
-      "영어 텃밭은 carrot·up·orders.txt 같은 영어 이름을 쓰고, 저장은 언어와 상관없이 같아요. 영어로 배우면 영어 장 파일을 미리 받아 두어 오프라인에서도 돼요.")
-    w("- 이 게임은 듀오링고의 학습 방식(연속 기록, 짧은 레슨, 퀘스트)만 참고했고, 듀오링고의 이름·로고·캐릭터는 쓰지 않아요.")
-    w("")
 
+    w("## 한눈에 보기")
+    w("")
+    adv_part = f"심화 레슨 {n_adv}개 · " if n_adv else ""
+    w(f"- **배우기**: {len(d['chapters'])}장 · 레슨 {n_lessons}개 · {adv_part}문제 {n_items}개")
+    w(f"- **놀며 익히기**: 텃밭 주문 {n_orders}개 · 경비실 보안 사건 {n_inc_all}개 · 공방 작품 {n_proj}개")
+    w(f"- **꾸준히**: 레벨 1~{lv_max} · 일일 퀘스트 {n_quests}종 · 배지 {n_badges}개 · 리아 교수 의상 {n_outfits}벌")
+    w(f"- **서버 없음**: 파이썬 실행은 브라우저 안의 Pyodide(`{pyodide}`)가 맡고, 진도는 휴대폰 안에만 저장돼요.")
+    w(f"- **판**: {version} (앱 시작 화면의 판 번호, `LOG.md`와 같음)")
+    w("")
+    w("## 배우는 것")
+    w("")
+    w(" · ".join(f"{c['chapter']['id']}장 {c['chapter']['title']}" for c in d["chapters"]))
+    w("")
+    w("한 레슨은 개념 카드 → 터치 문제 → 직접 코드 쓰기 → 틀린 문제 다시 풀기 순서예요. "
+      "장 평가를 통과하면 그 장의 심화 레슨이 열려요. → [장별 레슨 표 전체 보기](docs/curriculum.md)")
+    w("")
+    w("## 배운 걸로 놀기")
+    w("")
+    w("| 공간 | 하는 일 |")
+    w("|---|---|")
+    w(f"| 🌱 [파이의 텃밭](docs/play.md#파이의-텃밭-v010) | 노드를 이어 만든 진짜 파이썬 코드로 뱀 파이를 움직여 리아 교수의 주문 {n_orders}개를 해내요 |")
+    w(f"| 🛡️ [경비실](docs/play.md#경비실-v015) | 가상 해커 크로우의 공격을 경비 코드로 막으며 보안 개념을 익혀요 (기본 {n_inc_basic} + 응용 {n_inc_all - n_inc_basic}) |")
+    w(f"| 🛠️ [프로젝트 공방](docs/play.md#프로젝트-공방-v021) | 가위바위보부터 날씨 카드까지 작은 프로그램 {n_proj}개를 단계별로 직접 만들어요 |")
+    w(f"| ⭐ [레벨과 상점](docs/play.md#레벨과-상점-v022) | 레벨 1~{lv_max}, 레벨업 선물 바이트로 의상 · 꾸미기 · 편집기 색을 사요 |")
+    w("")
+    w("## 시작하기")
+    w("")
+    w(f"1. 휴대폰에서 **[앱 열기]({APP_URL})**")
+    w("2. 앱처럼 두기: 아이폰은 사파리 → 공유 → 「홈 화면에 추가」, 안드로이드는 크롬 메뉴(⋮) → 「홈 화면에 추가」")
+    w("3. 한 번 열면 오프라인에서도 돼요. 진도는 그 휴대폰에만 저장되니, 바꾸기 전에는 설정의 「저장 내보내기」로 옮겨요.")
+    w("")
+    w("## 개발자용")
+    w("")
+    w("이 저장소는 앱의 **소스 코드**예요. 자주 쓰는 명령:")
+    w("")
+    w("```sh")
+    w("npm install            # 처음 한 번: 개발 도구 받기")
+    w("python3 tools/dev.py   # 개발하면서 열어 보기 (http://127.0.0.1:8765/dev/)")
+    w("python3 build.py       # 배포 파일(dist/) 만들기")
+    w("npm test               # 단위 시험")
+    w("```")
+    w("")
+    w("실행 방법 전체 · 시험 도구 · 폴더 구조 · 알려진 한계는 [개발 안내](docs/develop.md)에, 판마다 바뀐 것은 `LOG.md`에 있어요.")
+    w("")
+    to("docs/develop.md")
     # ---- 실행 방법
     w("## 실행 방법")
     w("")
@@ -174,7 +214,7 @@ def build(d):
     w("| 개발하면서 열어 보기 | `python3 tools/dev.py` | 코드를 묶어 `http://127.0.0.1:8765/dev/`로 열어 줘요 |")
     w(f"| 배포 파일 만들기 | `python3 build.py` | `dist/`에 `index.html`(앱과 레슨 목록) + `lessons/`(장마다 문제 파일) + `manifest.webmanifest` + `sw.js` + 아이콘. **`lessons/` 폴더까지 함께** "
       f"이 폴더를 그대로 웹에 올리면 돼요(영어판 `lessons/en/`·`lang/` 포함) (Pyodide 제외 {max_kb}KB 이하) |")
-    w("| README 다시 만들기 | `python3 tools/readme_gen.py` | 데이터 표를 바꾼 뒤 실행. `--check`는 어긋남만 검사 |")
+    w("| README 다시 만들기 | `python3 tools/readme_gen.py` | 데이터 표를 바꾼 뒤 실행. README와 이 문서·`docs/curriculum.md`·`docs/play.md`를 함께 만들어요. `--check`는 어긋남만 검사 |")
     w("| 리아 그림 데이터 다시 만들기 | `python3 tools/ria_set2_import.py` | 원본 `art/ria_set2_sheet.svg`(#리아_이미지_세트2)를 고친 뒤 실행 → `data/ria_set2.js` |")
     w("| 리아 그림 시트 다시 뽑기 | `python3 tools/ria_sheet.py` | `docs/img/ria-sheet.png`, `ria-hero.png` |")
     w("| README 첫머리 카드뉴스 바꾸기 | 광고 카드뉴스 가로판(1620×1000)을 같은 이름으로 덮어쓰기 | `docs/img/card-01.png` ~ `card-05.png` |")
@@ -213,7 +253,8 @@ def build(d):
         ("tests/", "시험 도구 (unit, py, sim, 브라우저 시험)"),
         ("docs/specs/", "설계서"),
         ("docs/plans/", "계획서와 실행 기록(ledger)"),
-        ("docs/img/", "README용 그림 (스크립트로 뽑음)"),
+        ("docs/*.md", "README에서 옮긴 자세한 표(curriculum·play·develop, 자동 생성)"),
+        ("docs/img/", "README용 그림 (카드뉴스·그림 시트)"),
         ("docs/device-checklist.md", "실제 아이폰에서 확인할 목록"),
         ("README.md LOG.md", "설명서(자동 생성)와 개발 일지"),
     ]
@@ -226,6 +267,7 @@ def build(d):
     w("")
 
     # ---- 레슨
+    to("docs/curriculum.md")
     w(f"## 레슨 {n_lessons}개" + (f" + 심화 {n_adv}개" if n_adv else ""))
     w("")
     w("한 레슨: 학습 목표 → 개념 카드 1~2장 → 터치 문제(객관식·빈칸·순서) → 직접 작성 1문제 → 이해도 확인 → "
@@ -240,7 +282,7 @@ def build(d):
         w(f"**매일 도전**(v0.9): 홈 맨 위 「오늘의 도전」 카드. 하루 3문제 — 문제 틀 {n_tmpl}개에서 이름·숫자를 바꿔 만든 터치 2문제와 "
           "끝낸 레슨의 직접 작성 1문제(틀린 개념이 든 레슨을 더 자주). 끝낸 장에서만 나오고, 같은 날 다시 열면 같은 문제예요. "
           "다 풀면 XP 15 · 바이트 10, 「도전 n일째」 연속 7일마다 바이트 +20. 비행기 모드에서도 돼요.")
-    g = d.get("GARDEN")
+    to("docs/play.md")
     if g:
         w("")
         w("## 파이의 텃밭 (v0.10)")
@@ -260,7 +302,6 @@ def build(d):
         w(f"주문 {len(g['orders'])}개: " + " · ".join(f"{o['title']}({o['need']}장)" for o in g["orders"]))
         w("")
         w("성장: " + " · ".join(u["label"] + "(" + ", ".join(f"{k} {v}" for k, v in u["cost"].items()) + ")" for u in g["upgrades"]))
-    gd = d.get("GUARD")
     if gd:
         w("")
         w("## 경비실 (v0.15~)")
@@ -306,7 +347,6 @@ def build(d):
         w("")
         n_gb = sum(1 for b in d["BADGES"] if b["id"].startswith("guard_"))
         w(f"배지는 모두 {n_badges}개예요(경비실 배지 {n_gb}개 포함).")
-    wk = d.get("WORKSHOP")
     if wk:
         w("")
         w("## 프로젝트 공방 (v0.21)")
@@ -328,6 +368,7 @@ def build(d):
           f"배지 {n_wb}개: 「첫 작품」(하나 완성) · 「공방 장인」(전부 완성). 배지는 모두 {n_badges}개예요. "
           "프로젝트 문구는 한국어·영어 모두 있고, 진행은 시작한 언어에 묶여요.")
     w("")
+    to("docs/curriculum.md")
     for ch in d["chapters"]:
         c = ch["chapter"]
         w(f"### {c['id']}장. {c['title']}")
@@ -351,7 +392,7 @@ def build(d):
         w("")
 
     # ---- 레벨과 상점
-    lv = d.get("LEVELS")
+    to("docs/play.md")
     if lv:
         n_it = len(lv["items"])
         names = {o["id"]: o["name"] for o in d["OUTFITS"]}
@@ -437,17 +478,29 @@ def build(d):
       '<img src="docs/img/icon-maskable-512.png" alt="안드로이드용 둥근 아이콘" width="72">')
     w("")
 
+    # ---- 언어(README 머리에 있던 긴 설명)
+    w("## 언어 (한국어 · English)")
+    w("")
+    w("v0.14.0부터 영어판이 있어요. 「한국어 / English」를 직접 고르기 전에는 열 때마다 휴대폰 언어를 따르고(한국어가 아니면 영어), "
+      "시작 화면·설정에서 한 번 고르면 그 언어를 지켜요(v0.14.3, 그 전부터 쓰던 저장은 「고른 것」으로 쳐요). "
+      "화면 문구, 레슨 17장(본 과정·심화·매일 도전), 텃밭(노드가 만드는 코드·쪽지·주문), 파이썬 실행 안내까지 모두 영어예요. "
+      "영어 텃밭은 carrot·up·orders.txt 같은 영어 이름을 쓰고, 저장은 언어와 상관없이 같아요. 영어로 배우면 영어 장 파일을 미리 받아 두어 오프라인에서도 돼요.")
+    w("")
+
     # ---- 출처
+    to("README.md")
     w("## 출처와 독창성")
     w("")
     w("- **리아 교수**는 이 게임을 위해 새로 만든 캐릭터예요. 실존 인물의 이름·외모·경력을 따오지 않았어요.")
     w("- **레슨 문장과 예제**는 모두 새로 썼어요. 아래 두 자료는 **장 순서와 예제 주제를 정하는 참고로만** 썼고, 문장을 옮기지 않았어요.")
     w("  - Python Tutorial 3.7 — Python Software Foundation (PSF)")
     w("  - Thomas Weise, 『Programming with Python』")
+    w("- 짧은 레슨 · 연속 기록 · 퀘스트라는 학습 방식만 듀오링고를 참고했고, 듀오링고의 이름 · 로고 · 캐릭터는 쓰지 않아요.")
     w("- 쓰는 도구: Pyodide (MPL-2.0), CodeMirror 6 (MIT), Bootstrap Icons의 경비실 방패 아이콘 하나 (MIT), esbuild (MIT, 빌드 때만). 소리는 Web Audio로 합성해 음원 파일이 없어요.")
     w("")
 
     # ---- 한계
+    to("docs/develop.md")
     w("## 알려진 한계")
     w("")
     limits = [
@@ -473,11 +526,22 @@ def build(d):
     w("")
     w("개발 과정과 결정 기록은 `LOG.md`, 설계는 `docs/specs/`, 작업 계획과 판정 기록은 `docs/plans/`에 있어요.")
     w("")
-    return "\n".join(L), {"lessons": n_lessons, "advanced": n_adv, "badges": n_badges, "outfits": n_outfits,
+    files = {}
+    for path, title in FILES.items():
+        body = "\n".join(out[path])
+        if path != "README.md":
+            body = body.replace('src="docs/img/', 'src="img/')
+            body = (f"<!-- 이 파일은 tools/readme_gen.py가 data/ 표에서 자동으로 만든다. 손으로 고치지 말 것. -->\n"
+                    f"# {title}\n\n[← README로 돌아가기](../README.md)\n\n" + body.lstrip("\n"))
+        files[path] = body.rstrip("\n") + "\n"
+    return files, {"lessons": n_lessons, "advanced": n_adv, "badges": n_badges, "outfits": n_outfits,
                           "quests": n_quests, "items": n_items, "version": version}
 
 
 APP_URL = "https://fullcharge13.github.io/Learning-Python/"  # gh-pages 배포 주소
+# 만드는 파일과 docs/ 문서 제목(README는 제목을 build에서 씀)
+FILES = {"README.md": "", "docs/curriculum.md": "장별 레슨 표",
+         "docs/play.md": "배운 걸로 놀기: 텃밭 · 경비실 · 공방 · 레벨과 상점", "docs/develop.md": "개발 안내"}
 
 
 def main():
@@ -487,28 +551,34 @@ def main():
         print("사용법: python3 tools/readme_gen.py [--check]  (알 수 없는 인자: %s)" % " ".join(unknown))
         sys.exit(2)
     check = "--check" in args
-    text, n = build(load_data())
+    files, n = build(load_data())
     summary = (f"레슨 {n['lessons']} · 심화 {n['advanced']} · 문제 {n['items']} · 퀘스트 {n['quests']} · "
                f"배지 {n['badges']} · 의상 {n['outfits']} · 판 {n['version']}")
+    names = " · ".join(files)
     if check:
-        try:
-            with open(README, encoding="utf-8") as f:
-                current = f.read()
-        except OSError:
-            current = None
-        if current != text:
-            print("README.md가 데이터와 어긋나요. `python3 tools/readme_gen.py`로 다시 만드세요.")
-            if current is not None:
-                import difflib
-                diff = list(difflib.unified_diff(current.splitlines(), text.splitlines(),
-                                                 "README.md", "생성 결과", lineterm="", n=0))
-                print("\n".join(diff[:40]))
+        bad = False
+        for path, text in files.items():
+            try:
+                with open(os.path.join(ROOT, path), encoding="utf-8") as f:
+                    current = f.read()
+            except OSError:
+                current = None
+            if current != text:
+                bad = True
+                print(f"{path}가 데이터와 어긋나요. `python3 tools/readme_gen.py`로 다시 만드세요.")
+                if current is not None:
+                    import difflib
+                    diff = list(difflib.unified_diff(current.splitlines(), text.splitlines(),
+                                                     path, "생성 결과", lineterm="", n=0))
+                    print("\n".join(diff[:40]))
+        if bad:
             sys.exit(1)
-        print(f"README.md 최신 상태 ({summary})")
+        print(f"README.md 최신 상태 ({summary}) — {names}")
         return
-    with open(README, "w", encoding="utf-8") as f:
-        f.write(text)
-    print(f"README.md 생성 ({summary})")
+    for path, text in files.items():
+        with open(os.path.join(ROOT, path), "w", encoding="utf-8") as f:
+            f.write(text)
+    print(f"README.md 생성 ({summary}) — {names}")
 
 
 if __name__ == "__main__":

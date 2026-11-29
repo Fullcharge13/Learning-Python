@@ -138,10 +138,16 @@ def build(d):
       f"[Open the app]({APP_URL}) — it starts in English if your phone is set to English, "
       "and you can switch any time under *Settings → Language*. Pi's Garden, the coding mini-game, is in English too.")
     w("")
-    w('<p align="center">'
-      '<img src="docs/img/screen-home.png" alt="홈 화면: 리아 교수, 오늘의 퀘스트, 학습 길" width="220"> '
-      '<img src="docs/img/screen-write.png" alt="직접 작성 문제: 과제, 기대 출력, 코드 입력창과 실행·제출 버튼" width="220"> '
-      '<img src="docs/img/screen-done.png" alt="레슨 완료 화면: 얻은 XP·바이트와 리아 교수" width="220"></p>')
+    # v0.22.1: 첫머리 그림을 가로 카드뉴스 5장(1620×1000)으로. 1장은 크게, 2~5장은 두 장씩
+    cards = [("card-01.png", "카드 1: 하루 10분, 폰으로 배우는 파이썬 — 홈 화면과 리아 교수"),
+             ("card-02.png", "카드 2: 진짜 코드를 쓰고 바로 채점 — 17장 · 레슨 136 · 문제 1,025"),
+             ("card-03.png", "카드 3: 파이의 텃밭(주문 29개)과 경비실(보안 사건 60개)"),
+             ("card-04.png", "카드 4: 프로젝트 공방 작품 5개와 레벨·상점(의상 13벌)"),
+             ("card-05.png", "카드 5: 지금 바로 시작 — 주소와 홈 화면에 추가 방법")]
+    img = lambda f, alt, wd: f'<img src="docs/img/{f}" alt="{alt}" width="{wd}">'
+    w('<p align="center">' + img(*cards[0], "100%") + "</p>")
+    w('<p align="center">' + " ".join(img(*c, "49%") for c in cards[1:3]) + "<br>"
+      + " ".join(img(*c, "49%") for c in cards[3:5]) + "</p>")
     w("")
     w("**배우는 것** — " + " · ".join(f"{c['chapter']['id']}장 {c['chapter']['title']}" for c in d["chapters"]))
     w("")
@@ -171,7 +177,7 @@ def build(d):
     w("| README 다시 만들기 | `python3 tools/readme_gen.py` | 데이터 표를 바꾼 뒤 실행. `--check`는 어긋남만 검사 |")
     w("| 리아 그림 데이터 다시 만들기 | `python3 tools/ria_set2_import.py` | 원본 `art/ria_set2_sheet.svg`(#리아_이미지_세트2)를 고친 뒤 실행 → `data/ria_set2.js` |")
     w("| 리아 그림 시트 다시 뽑기 | `python3 tools/ria_sheet.py` | `docs/img/ria-sheet.png`, `ria-hero.png` |")
-    w("| README 첫머리 화면 캡처 바꾸기 | `python3 tests/flow.py` 뒤 `python3 tools/readme_shots.py` | `docs/img/screen-home.png`, `screen-write.png`, `screen-done.png` |")
+    w("| README 첫머리 카드뉴스 바꾸기 | 광고 카드뉴스 가로판(1620×1000)을 같은 이름으로 덮어쓰기 | `docs/img/card-01.png` ~ `card-05.png` |")
     w("")
     w("**시험 (확인 도구)**")
     w("")

@@ -1,5 +1,5 @@
 <!-- 이 파일은 tools/readme_gen.py가 data/ 표에서 자동으로 만든다. 손으로 고치지 말 것. -->
-# 리아와 파이썬! v0.22.0
+# 리아와 파이썬! v0.22.1
 
 리아 교수와 하루 5~10분, 휴대폰 브라우저에서 Python을 첫 코드부터 데이터 시각화까지 터치 문제와 직접 코드 작성으로 익히는 듀오링고식 학습 웹앱이에요. 설치할 것 없이 브라우저 안에서 코드가 실행되고 바로 채점돼요.
 
@@ -9,11 +9,12 @@
 
 > **English** — *Ria & Python!* is a free, Duolingo-style Python course for your phone: 17 chapters from your first `print` to data charts, taught by Professor Ria in 5–10 minute lessons with tap questions and real code you write and run right in the browser (no install, works offline once opened). [Open the app](https://fullcharge13.github.io/Learning-Python/) — it starts in English if your phone is set to English, and you can switch any time under *Settings → Language*. Pi's Garden, the coding mini-game, is in English too.
 
-<p align="center"><img src="docs/img/screen-home.png" alt="홈 화면: 리아 교수, 오늘의 퀘스트, 학습 길" width="220"> <img src="docs/img/screen-write.png" alt="직접 작성 문제: 과제, 기대 출력, 코드 입력창과 실행·제출 버튼" width="220"> <img src="docs/img/screen-done.png" alt="레슨 완료 화면: 얻은 XP·바이트와 리아 교수" width="220"></p>
+<p align="center"><img src="docs/img/card-01.png" alt="카드 1: 하루 10분, 폰으로 배우는 파이썬 — 홈 화면과 리아 교수" width="100%"></p>
+<p align="center"><img src="docs/img/card-02.png" alt="카드 2: 진짜 코드를 쓰고 바로 채점 — 17장 · 레슨 136 · 문제 1,025" width="49%"> <img src="docs/img/card-03.png" alt="카드 3: 파이의 텃밭(주문 29개)과 경비실(보안 사건 60개)" width="49%"><br><img src="docs/img/card-04.png" alt="카드 4: 프로젝트 공방 작품 5개와 레벨·상점(의상 13벌)" width="49%"> <img src="docs/img/card-05.png" alt="카드 5: 지금 바로 시작 — 주소와 홈 화면에 추가 방법" width="49%"></p>
 
 **배우는 것** — 1장 첫 코드 · 2장 변수와 표현식 · 3장 조건문 · 4장 함수 · 5장 반복문 · 6장 문자열 다루기 · 7장 리스트 · 8장 딕셔너리 · 9장 튜플과 집합 · 10장 예외 처리 · 11장 파일 · 12장 정규표현식 · 13장 네트워크 기초 · 14장 웹 API와 JSON · 15장 객체지향 · 16장 데이터베이스와 SQL · 17장 데이터 시각화
 
-- 판: **v0.22.0** (게임 안 버전 표시, `LOG.md`의 판 번호와 같음)
+- 판: **v0.22.1** (게임 안 버전 표시, `LOG.md`의 판 번호와 같음)
 - 내용: 17장 · 레슨 85개 · 심화 레슨 51개 · 문제 1025개 · 일일 퀘스트 7종 · 배지 20개 · 리아 교수 의상 13벌 · 표정 8가지
 - 서버 없음: Python 실행은 브라우저 안의 **Pyodide**(브라우저에서 돌아가는 Python) `314.0.7`이 맡고, 진도는 휴대폰 안(`localStorage`, 브라우저 저장 칸)에 저장돼요.
 - 언어: 한국어 · English(v0.14.0~). 「한국어 / English」를 직접 고르기 전에는 열 때마다 휴대폰 언어를 따르고(한국어가 아니면 영어), 시작 화면·설정에서 한 번 고르면 그 언어를 지켜요(v0.14.3, 그 전부터 쓰던 저장은 「고른 것」으로 쳐요). 화면 문구, 레슨 17장(본 과정·심화·매일 도전), 텃밭(노드가 만드는 코드·쪽지·주문), 파이썬 실행 안내까지 모두 영어예요. 영어 텃밭은 carrot·up·orders.txt 같은 영어 이름을 쓰고, 저장은 언어와 상관없이 같아요. 영어로 배우면 영어 장 파일을 미리 받아 두어 오프라인에서도 돼요.
@@ -30,7 +31,7 @@
 | README 다시 만들기 | `python3 tools/readme_gen.py` | 데이터 표를 바꾼 뒤 실행. `--check`는 어긋남만 검사 |
 | 리아 그림 데이터 다시 만들기 | `python3 tools/ria_set2_import.py` | 원본 `art/ria_set2_sheet.svg`(#리아_이미지_세트2)를 고친 뒤 실행 → `data/ria_set2.js` |
 | 리아 그림 시트 다시 뽑기 | `python3 tools/ria_sheet.py` | `docs/img/ria-sheet.png`, `ria-hero.png` |
-| README 첫머리 화면 캡처 바꾸기 | `python3 tests/flow.py` 뒤 `python3 tools/readme_shots.py` | `docs/img/screen-home.png`, `screen-write.png`, `screen-done.png` |
+| README 첫머리 카드뉴스 바꾸기 | 광고 카드뉴스 가로판(1620×1000)을 같은 이름으로 덮어쓰기 | `docs/img/card-01.png` ~ `card-05.png` |
 
 **시험 (확인 도구)**
 

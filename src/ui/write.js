@@ -1,11 +1,14 @@
 // 직접 작성 문제: 입력창 + 기호 줄 + 「실행」·「제출」, 힌트 4단계, 정답 보기, 오류 설명
-import { normalize, judge, explain, hasErrorData, ensureErrorData } from "../grade.js";
+import { normalize, judge } from "../grade.js";
+import { errorPanel, waitForClues } from "./errpanel.js";
+import { dockHTML, mountDock } from "./writedock.js";
+import { mountHints } from "./writehints.js";
 import { riaSVG } from "../ria.js";
-import { esc, icon, codeBlock, filesNote, chartNote } from "./dom.js";
+import { esc, icon, filesNote, chartNote } from "./dom.js";
 import { mountEditor } from "./editorslot.js";
 import { missingMessage } from "../shuffle.js";
-import { keyboardOpen, nextBaseHeight, SYMBOL_ORDER, padStarter } from "../kbd.js";
-import { t, lang } from "../i18n.js";
+import { padStarter } from "../kbd.js";
+import { t } from "../i18n.js";
 
 const SYSTEM_ERRORS = new Set(["LoadError", "WorkerError", "NotReady"]);
 
@@ -20,30 +23,6 @@ export function runEnv(item, t) {
 }
 
 export const DRAFT_DEBOUNCE_MS = 500;
-
-/** 오류 카드를 그리기 전에 부른다(v0.17.0). 오류 안내 묶음이 아직 안 왔으면 el에 「단서 찾는 중…」을 보이고 기다린다.
- *  받기가 실패해도 끝난다(그때 errorPanel은 종류·줄 번호만 있는 간단 카드를 그림). */
-export async function waitForClues(el) {
-  if (hasErrorData()) return;
-  if (el) el.innerHTML = `<p class="ed-msg" role="status"><span class="dot" aria-hidden="true"></span>${t`단서 찾는 중…`}</p>`;
-  await ensureErrorData();
-}
-
-/** 실행 오류 설명 칸(원래 오류 + 줄 + 한국어 설명). 텃밭 화면(v0.10)도 같이 쓴다 */
-// over({ title, text }, 선택): 화면 전용 설명(예: 텃밭 gardenExplain)이 있으면 일반 설명 대신 쓴다
-// opts: explain()에 그대로 넘김(경비실이 그 사건 시작 코드의 이름 목록 starterNames를 넘긴다)
-export function errorPanel(err, outfit, over = null, opts = {}) {
-  const ex = over ? { title: over.title, body: over.text } : explain(err, outfit, opts);
-  const orig = err.type === "Timeout" ? `Timeout: ${t`3초 안에 끝나지 않음`}`
-    : `${err.type}${err.msg ? ": " + err.msg : ""}`;
-  // 앱이 만든 한국어 오류 문구(차트 등)는 일반 설명보다 먼저 그대로 보여 준다
-  const own = !over && /[가-힣]/.test(err.msg || "") ? `<p class="err-own">${esc(err.msg)}</p>` : "";
-  return `<div class="err-panel">
-      <p class="err-orig mono" lang="en">${esc(orig)}${err.line ? ` <span lang="${lang()}">(${t`${err.line}번째 줄`})</span>` : ""}</p>
-      <h3>${icon("cross")}${esc(ex.title)}</h3>
-      ${own}<p>${esc(ex.body)}</p>
-    </div>`;
-}
 
 // initial(이어 하기, v0.6.2 다): { code, hintsShown, solutionSeen, submits, hadError } — 초안·힌트·정답 보기·제출 수를 되살림.
 // onState(state): 같은 모양으로 지금 상태를 알림. 초안은 DRAFT_DEBOUNCE_MS 뒤에, 힌트·정답·틀린 제출은 바로.
@@ -117,30 +96,9 @@ export function mountWrite({ ctx, item, body, foot, onPass, onWrong, onHint, log
     <section class="solution" id="solution" hidden></section>
   </article>`;
 
-  foot.innerHTML = `<div class="dock">
-    <div class="symwrap">
-      <div class="symbols" role="toolbar" aria-label="${t`기호 넣기`}">
-        ${SYMBOL_ORDER.map((sy, i) => sy.act
-          ? `<button class="sym word" data-s="${i}" data-act="${esc(sy.act)}"${sy.aria ? ` aria-label="${esc(sy.aria)}"` : ""}>${esc(sy.label)}</button>`
-          : `<button class="sym mono" data-s="${i}" aria-label="${esc(t`${sy.aria || sy.label} 넣기`)}">${esc(sy.label)}</button>`).join("")}
-      </div>
-      <span class="sym-more" aria-hidden="true">›</span>
-    </div>
-    <div class="dock-actions">
-      <button class="btn ghost" id="run">${icon("play")}<span>${t`실행`}</span></button>
-      <button class="btn primary" id="submit">${icon("check")}<span>${t`제출`}</span></button>
-    </div>
-  </div>`;
+  foot.innerHTML = dockHTML();
   foot.classList.add("has-dock");
 
-  // 화면에 고정된 머리 줄과 아래 줄(기호·실행)이 가리는 높이: 커서를 이만큼 비켜서 보이게 함
-  const header = document.querySelector(".lesson-top");
-  const margins = () => {
-    const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-    const top = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
-    const dockTop = foot.getBoundingClientRect().top;
-    return { top: top + 8, bottom: Math.max(0, vh - dockTop) + 8 };
-  };
   const consoleEl = body.querySelector("#console");
   const runBtn = foot.querySelector("#run");
   const subBtn = foot.querySelector("#submit");
@@ -163,86 +121,8 @@ export function mountWrite({ ctx, item, body, foot, onPass, onWrong, onHint, log
   paintPy();
   const offPy = ctx.onPy(paintPy);
 
-  // ---- 기호 줄: 누를 때 입력창 초점(=화면 키보드)을 뺏지 않음 ----
-  const keep = (e) => e.preventDefault();
-  foot.querySelectorAll(".sym").forEach((b) => {
-    b.addEventListener("mousedown", keep);
-    b.addEventListener("pointerdown", keep);
-    b.addEventListener("click", () => {
-      if (!ed) return;
-      const sy = SYMBOL_ORDER[+b.dataset.s];
-      if (sy.act === "newline") ed.newline();
-      else if (sy.act === "indent") ed.indent();
-      else if (sy.act === "dedent") ed.dedent();
-      else ed.insert(sy.ins, sy.back || 0);
-    });
-  });
-  // 기호 줄이 화면 폭을 넘으면 오른쪽 끝에 흐림 + 화살표(끝까지 밀면 사라짐)
-  const symRow = foot.querySelector(".symbols");
-  const symWrap = foot.querySelector(".symwrap");
-  const paintMore = () => symWrap.classList.toggle("more", symRow.scrollLeft + symRow.clientWidth < symRow.scrollWidth - 4);
-  symRow.addEventListener("scroll", paintMore, { passive: true });
-
-  // ---- 화면 키보드 위로 아래 줄 올리기 (visualViewport) ----
-  // + 키보드가 열린 동안은 「간단 모드」(C30): 문제 글을 한 줄 단추로 접고 입력창이 남은 높이를 채움
-  const vv = window.visualViewport;
-  const qtoggle = body.querySelector("#qtoggle");
   const edBox = body.querySelector("#ed");
-  let base = nextBaseHeight(null, vv ? vv.height : window.innerHeight, window.innerWidth);
-  let compact = false;
-  function setCompact(on, vh) {
-    if (on !== compact) {
-      compact = on;
-      document.body.classList.toggle("kbd-compact", on);
-      if (!on) {
-        document.body.classList.remove("show-task");
-        qtoggle.setAttribute("aria-expanded", "false");
-        qtoggle.querySelector("span").textContent = t`문제 보기`;
-      }
-    }
-    if (on) {
-      const headH = header ? header.getBoundingClientRect().height : 0;
-      const h = Math.max(88, Math.floor(vh - headH - foot.offsetHeight - qtoggle.offsetHeight - 32));
-      edBox.style.setProperty("--edh", h + "px");
-      window.scrollTo(0, 0);
-      // 「문제 보기」를 열면 문제 글이 입력창 자리를 덮는 판으로 뜬다(키보드가 있으면 둘을 함께 둘 높이가 없음)
-      const top = qtoggle.getBoundingClientRect().bottom + 4 + (vv ? vv.offsetTop : 0);
-      const bottom = Math.max(0, window.innerHeight - foot.getBoundingClientRect().top);
-      document.body.style.setProperty("--peek-top", Math.round(top) + "px");
-      document.body.style.setProperty("--peek-bottom", Math.round(bottom) + "px");
-    } else {
-      edBox.style.removeProperty("--edh");
-    }
-  }
-  const edFocused = () => !!ed && ed.hasFocus();
-  function place() {
-    const vh = vv ? vv.height : window.innerHeight;
-    if (!edFocused()) base = nextBaseHeight(base, Math.max(vh, window.innerHeight), window.innerWidth);
-    else if (base.width !== window.innerWidth) base = nextBaseHeight(base, window.innerHeight, window.innerWidth);
-    const gap = vv ? Math.max(0, window.innerHeight - (vv.height + vv.offsetTop)) : 0;
-    foot.style.transform = gap > 0 ? `translateY(${-gap}px)` : "";
-    if (header) header.style.transform = vv && vv.offsetTop > 0 && compact ? `translateY(${vv.offsetTop}px)` : "";
-    const open = keyboardOpen({ focused: edFocused(), vvHeight: vh, innerHeight: window.innerHeight, baseHeight: base.base });
-    document.body.classList.toggle("kbd-open", open);
-    setCompact(open, vh);
-    paintMore();
-    if (edFocused()) requestAnimationFrame(() => { if (!st.destroyed) ed.revealCursor(); });
-  }
-  if (vv) { vv.addEventListener("resize", place); vv.addEventListener("scroll", place); }
-  window.addEventListener("resize", place);
-  // 초점이 들어오고 나갈 때(키보드가 열리기 전후)도 다시 판정. 기호 줄·문제 보기 단추는 초점을 뺏지 않음
-  const onFocus = () => place();
-  const onBlur = () => setTimeout(() => { if (!st.destroyed) place(); }, 50);
-  qtoggle.addEventListener("mousedown", keep);
-  qtoggle.addEventListener("pointerdown", keep);
-  qtoggle.addEventListener("click", () => {
-    const show = !document.body.classList.contains("show-task");
-    document.body.classList.toggle("show-task", show);
-    qtoggle.setAttribute("aria-expanded", String(show));
-    qtoggle.querySelector("span").textContent = show ? t`문제 접기` : t`문제 보기`;
-    place();
-  });
-  place();
+  const dock = mountDock({ body, foot, st });
 
   // ---- 출력 ----
   const errorHTML = (err) => errorPanel(err, ctx.save.outfit);
@@ -321,7 +201,7 @@ export function mountWrite({ ctx, item, body, foot, onPass, onWrong, onHint, log
         ed.markLine(r.error.line, false);
         ctx.sound.play("error");
       }
-      if (st.submits >= 3 && !st.solutionSeen) revealSolution(true);
+      if (st.submits >= 3 && !st.solutionSeen) hk.revealSolution(true);
       notify();
       if (r.error) {
         await waitForClues(consoleEl);
@@ -363,88 +243,22 @@ export function mountWrite({ ctx, item, body, foot, onPass, onWrong, onHint, log
     } finally { if (!st.destroyed) setBusy(false); }
   }
 
-  // ---- 힌트·정답 ----
-  const hintBtn = body.querySelector("#hint");
-  const hintList = body.querySelector("#hints");
-  function showHint() {
-    if (st.hintsShown >= hints.length) return;
-    const i = st.hintsShown;
-    if (i === 0) onHint();
-    // 리아 반응(힌트 대사, 상황별 직전 줄은 ctx.say가 피함)
-    consoleEl.innerHTML = riaLine("hint", "");
-    paintHint(i);
-    // 새 힌트 바로 아래의 리아 반응까지 보이게(아래 줄에 가리지 않도록 scroll-margin 적용)
-    consoleEl.scrollIntoView({ block: "nearest" });
-    notify();
-  }
-  function paintHint(i) {
-    st.hintsShown = i + 1;
-    const h = hints[i];
-    const isCode = i === hints.length - 1 && /[()"=]/.test(h);
-    const li = document.createElement("li");
-    li.className = "hint";
-    li.innerHTML = `<span class="hint-no">${t`힌트 ${i + 1}`}</span>${isCode ? codeBlock(h) : `<p>${esc(h)}</p>`}${i === 1 && showCards ? `<button class="link" data-cards>${t`개념 카드 다시 보기`}</button>` : ""}`;
-    hintList.appendChild(li);
-    const cb = li.querySelector("[data-cards]");
-    if (cb) cb.addEventListener("click", showCards);
-    body.querySelector("#hn").textContent = String(st.hintsShown);
-    if (st.hintsShown >= hints.length) hintBtn.disabled = true;
-  }
-  hintBtn.addEventListener("click", showHint);
-
-  const solEl = body.querySelector("#solution");
-  function revealSolution(auto) {
-    if (!st.solutionSeen) onHint();
-    if (!auto) st.solutionChosen = true;
-    paintSolution(auto);
-    if (!auto) { solEl.scrollIntoView({ block: "nearest" }); notify(); }
-  }
-  function paintSolution(auto) {
-    st.solutionSeen = true;
-    solEl.hidden = false;
-    solEl.innerHTML = `<h2>${auto ? t`세 번 제출했으니 정답을 같이 볼까요?` : t`정답과 해설`}</h2>
-      ${codeBlock(item.solution || "")}
-      ${item.explain ? `<p>${esc(item.explain)}</p>` : ""}
-      ${useSolution && useSolution.note ? `<p class="sol-note">${icon("xp")}<span>${esc(useSolution.note(auto))}</span></p>` : ""}
-      ${useSolution ? `<button class="btn ghost small" id="pj-usesol">${esc(useSolution.label)}</button>`
-        : `<button class="btn ghost small" id="usesol">${t`정답을 입력창에 넣기`}</button>`}`;
-    if (useSolution) {
-      solEl.querySelector("#pj-usesol").addEventListener("click", () => { if (!st.busy && !st.destroyed) useSolution.onUse(item.solution || ""); });
-    } else {
-      solEl.querySelector("#usesol").addEventListener("click", () => { if (ed) { ed.setCode(item.solution || ""); ed.focus(); } });
-    }
-    body.querySelector("#sol").disabled = true;
-  }
-  body.querySelector("#sol").addEventListener("click", () => revealSolution(false));
-
-  // 이어 하기: 보던 힌트·정답을 다시 펼친다(개념 점수 표시는 이미 레슨 쪽에 남아 있어 다시 부르지 않음)
-  if (init) {
-    const n = Math.min(hints.length, Math.max(0, init.hintsShown | 0));
-    for (let i = 0; i < n; i++) paintHint(i);
-    if (init.solutionSeen) paintSolution(st.submits >= 3);
-  }
+  const hk = mountHints({ body, item, hints, st, init, showCards, useSolution, onHint, consoleEl, riaLine, notify, getEd: () => ed });
 
   runBtn.addEventListener("click", doRun);
   subBtn.addEventListener("click", doSubmit);
 
   // ---- 편집기 끼우기(v0.17.0): 오기 전에는 시작 코드 글자 + 「준비 중」, 단추·기호 줄은 꺼 둠 ----
-  const syms = [...foot.querySelectorAll(".sym")];
-  const setSyms = (on) => syms.forEach((b) => { b.disabled = !on; });
-  setSyms(false);
+  dock.setSyms(false);
   setBusy(false);
   mountEditor(edBox, {
-    doc: startDoc, label: t`코드 입력창. 여기에 Python 코드를 써요`, margins, onChange: draftChanged,
+    doc: startDoc, label: t`코드 입력창. 여기에 Python 코드를 써요`, margins: dock.margins, onChange: draftChanged,
   }).then((e) => {
     if (st.destroyed) { e.destroy(); return; }
     ed = e;
-    // 초점이 들어오고 나갈 때(키보드가 열리기 전후)도 다시 판정
-    ed.view.contentDOM.addEventListener("focus", onFocus);
-    ed.view.contentDOM.addEventListener("blur", onBlur);
-    // 줄이 바뀔 때마다 커서 줄이 보이게
-    ed.view.dom.addEventListener("keyup", () => { if (compact) ed.revealCursor(); });
-    setSyms(true);
+    dock.setSyms(true);
     setBusy(st.busy);
-    place();
+    dock.attach(ed);   // 초점·커서 줄 따라가기를 달고 다시 판정(place)
   });
 
   return () => {
@@ -454,15 +268,7 @@ export function mountWrite({ ctx, item, body, foot, onPass, onWrong, onHint, log
     window.removeEventListener("pagehide", flushDraft);
     document.removeEventListener("visibilitychange", onVis);
     offPy();
-    if (vv) { vv.removeEventListener("resize", place); vv.removeEventListener("scroll", place); }
-    window.removeEventListener("resize", place);
-    foot.style.transform = "";
-    if (header) header.style.transform = "";
-    document.body.classList.remove("kbd-compact", "show-task");
-    document.body.style.removeProperty("--peek-top");
-    document.body.style.removeProperty("--peek-bottom");
-    foot.classList.remove("has-dock");
-    document.body.classList.remove("kbd-open");
+    dock.destroy();
     if (ed) ed.destroy();
   };
 }

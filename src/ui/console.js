@@ -8,7 +8,7 @@
 import { cleanProjects } from "../projects/state.js";
 import { createSession } from "../projects/console.js";
 import { esc, icon } from "./dom.js";
-import { errorPanel, waitForClues } from "./write.js";
+import { errorPanel, waitForClues } from "./errpanel.js";
 import { t, lang } from "../i18n.js";
 
 const SYSTEM_ERRORS = new Set(["LoadError", "WorkerError", "NotReady"]);

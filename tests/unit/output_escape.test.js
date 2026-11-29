@@ -4,7 +4,7 @@ import "./_guard_index.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { esc, riaSays, codeBlock, filesNote, stdinNote, cardExample, bar } from "../../src/ui/dom.js";
-import { errorPanel } from "../../src/ui/write.js";
+import { errorPanel } from "../../src/ui/errpanel.js";
 import { stepperHTML, argChips, condLabel } from "../../src/ui/garden.js";
 import { chartsHTML } from "../../src/chart.js";
 import { render as farmSVG } from "../../src/garden/view.js";

@@ -28,7 +28,7 @@ import { riaSVG } from "../ria.js";
 import { esc, icon, el, dialog, toast, bar, riaSays, celebrate } from "./dom.js";
 import { levelLineHTML } from "./levelline.js";
 import { mountEditor } from "./editorslot.js";
-import { errorPanel, waitForClues } from "./write.js";
+import { errorPanel, waitForClues } from "./errpanel.js";
 import { SYMBOL_ORDER } from "../kbd.js";
 import { cleanDeco } from "../deco.js";
 import { gardenDeco } from "./decoart.js";

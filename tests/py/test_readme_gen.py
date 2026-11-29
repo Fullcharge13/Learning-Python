@@ -147,3 +147,10 @@ def test_english_readme_uses_english_titles_and_same_counts():
     assert "%d lessons" % n["lessons"] in en and "{:,} questions".format(n["items"]) in en
     # 자세한 문서는 한국어라고 알려 준다
     assert en.count("(in Korean)") >= 3
+
+
+def test_korean_readme_has_no_english_blurb():
+    # 영어 소개는 README.en.md에만(한국어 README에는 「English」 링크만)
+    files, _ = _all(_data())
+    assert "> **English**" not in files["README.md"]
+    assert "Open the app" not in files["README.md"]

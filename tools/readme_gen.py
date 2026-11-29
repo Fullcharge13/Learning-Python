@@ -232,10 +232,6 @@ def build(d):
     w("")
     w(f"**▶ [앱 바로 열기]({APP_URL})** · 무료 · 회원가입 없음 · 한국어 / English")
     w("")
-    w(f"> **English** — *Ria & Python!* is a free Python course for your phone: {len(d['chapters'])} chapters "
-      "from your first `print` to data charts, in 5–10 minute lessons with real code you run right in the browser. "
-      f"[Open the app]({APP_URL}) — it follows your phone's language, and you can switch under *Settings → Language*.")
-    w("")
     # v0.22.1: 첫머리 그림을 가로 카드뉴스 5장(1620×1000)으로. 1장은 크게, 2~5장은 두 장씩
     cards = [("card-01.png", "카드 1: 하루 10분, 폰으로 배우는 파이썬 — 홈 화면과 리아 교수"),
              ("card-02.png", "카드 2: 진짜 코드를 쓰고 바로 채점 — 17장 · 레슨 136 · 문제 1,025"),

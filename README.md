@@ -7,8 +7,6 @@
 
 **▶ [앱 바로 열기](https://fullcharge13.github.io/Learning-Python/)** · 무료 · 회원가입 없음 · 한국어 / English
 
-> **English** — *Ria & Python!* is a free Python course for your phone: 17 chapters from your first `print` to data charts, in 5–10 minute lessons with real code you run right in the browser. [Open the app](https://fullcharge13.github.io/Learning-Python/) — it follows your phone's language, and you can switch under *Settings → Language*.
-
 <p align="center"><img src="docs/img/card-01.png" alt="카드 1: 하루 10분, 폰으로 배우는 파이썬 — 홈 화면과 리아 교수" width="100%"></p>
 <p align="center"><img src="docs/img/card-02.png" alt="카드 2: 진짜 코드를 쓰고 바로 채점 — 17장 · 레슨 136 · 문제 1,025" width="49%"> <img src="docs/img/card-03.png" alt="카드 3: 파이의 텃밭(주문 29개)과 경비실(보안 사건 60개)" width="49%"><br><img src="docs/img/card-04.png" alt="카드 4: 프로젝트 공방 작품 5개와 레벨·상점(의상 13벌)" width="49%"> <img src="docs/img/card-05.png" alt="카드 5: 지금 바로 시작 — 주소와 홈 화면에 추가 방법" width="49%"></p>
 
